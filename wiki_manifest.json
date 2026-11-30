@@ -1,0 +1,254 @@
+[
+  {
+    "path": ".",
+    "tier": "code",
+    "files": 90,
+    "code_files": 55,
+    "wiki_file": "WIKI.md"
+  },
+  {
+    "path": ".agents",
+    "tier": "config",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": ".agents/WIKI.md"
+  },
+  {
+    "path": ".github",
+    "tier": "config",
+    "files": 16,
+    "code_files": 0,
+    "wiki_file": ".github/WIKI.md"
+  },
+  {
+    "path": ".github/commands",
+    "tier": "config",
+    "files": 5,
+    "code_files": 0,
+    "wiki_file": ".github/commands/WIKI.md"
+  },
+  {
+    "path": ".github/workflows",
+    "tier": "config",
+    "files": 9,
+    "code_files": 0,
+    "wiki_file": ".github/workflows/WIKI.md"
+  },
+  {
+    "path": "contributing",
+    "tier": "docs",
+    "files": 18,
+    "code_files": 9,
+    "wiki_file": "contributing/WIKI.md"
+  },
+  {
+    "path": "contributing/samples/agent_governance",
+    "tier": "code",
+    "files": 3,
+    "code_files": 1,
+    "wiki_file": "contributing/samples/agent_governance/WIKI.md"
+  },
+  {
+    "path": "contributing/samples/agent_governance/policies",
+    "tier": "config",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "contributing/samples/agent_governance/policies/WIKI.md"
+  },
+  {
+    "path": "contributing/samples/hitl_approval",
+    "tier": "code",
+    "files": 6,
+    "code_files": 4,
+    "wiki_file": "contributing/samples/hitl_approval/WIKI.md"
+  },
+  {
+    "path": "contributing/samples/hitl_approval/credit_agent",
+    "tier": "code",
+    "files": 2,
+    "code_files": 2,
+    "wiki_file": "contributing/samples/hitl_approval/credit_agent/WIKI.md"
+  },
+  {
+    "path": "contributing/samples/hitl_approval/dashboard",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "contributing/samples/hitl_approval/dashboard/WIKI.md"
+  },
+  {
+    "path": "contributing/samples/open_memory",
+    "tier": "code",
+    "files": 4,
+    "code_files": 3,
+    "wiki_file": "contributing/samples/open_memory/WIKI.md"
+  },
+  {
+    "path": "contributing/samples/open_memory/open_memory_agent",
+    "tier": "code",
+    "files": 2,
+    "code_files": 2,
+    "wiki_file": "contributing/samples/open_memory/open_memory_agent/WIKI.md"
+  },
+  {
+    "path": "contributing/samples/sdc_agents_demo",
+    "tier": "code",
+    "files": 3,
+    "code_files": 1,
+    "wiki_file": "contributing/samples/sdc_agents_demo/WIKI.md"
+  },
+  {
+    "path": "contributing/samples/sdc_agents_demo/data",
+    "tier": "data",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "contributing/samples/sdc_agents_demo/data/WIKI.md"
+  },
+  {
+    "path": "contributing/tools/spraay",
+    "tier": "docs",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "contributing/tools/spraay/WIKI.md"
+  },
+  {
+    "path": "src/google/adk_community",
+    "tier": "code",
+    "files": 32,
+    "code_files": 29,
+    "wiki_file": "src/google/adk_community/WIKI.md"
+  },
+  {
+    "path": "src/google/adk_community/artifacts",
+    "tier": "code",
+    "files": 3,
+    "code_files": 2,
+    "wiki_file": "src/google/adk_community/artifacts/WIKI.md"
+  },
+  {
+    "path": "src/google/adk_community/memory",
+    "tier": "code",
+    "files": 3,
+    "code_files": 3,
+    "wiki_file": "src/google/adk_community/memory/WIKI.md"
+  },
+  {
+    "path": "src/google/adk_community/plugins",
+    "tier": "code",
+    "files": 6,
+    "code_files": 6,
+    "wiki_file": "src/google/adk_community/plugins/WIKI.md"
+  },
+  {
+    "path": "src/google/adk_community/plugins/taxonomy",
+    "tier": "code",
+    "files": 4,
+    "code_files": 4,
+    "wiki_file": "src/google/adk_community/plugins/taxonomy/WIKI.md"
+  },
+  {
+    "path": "src/google/adk_community/services/hitl_approval",
+    "tier": "code",
+    "files": 4,
+    "code_files": 4,
+    "wiki_file": "src/google/adk_community/services/hitl_approval/WIKI.md"
+  },
+  {
+    "path": "src/google/adk_community/sessions",
+    "tier": "code",
+    "files": 3,
+    "code_files": 3,
+    "wiki_file": "src/google/adk_community/sessions/WIKI.md"
+  },
+  {
+    "path": "src/google/adk_community/tools/hitl",
+    "tier": "code",
+    "files": 5,
+    "code_files": 5,
+    "wiki_file": "src/google/adk_community/tools/hitl/WIKI.md"
+  },
+  {
+    "path": "src/google/adk_community/tools/hitl/adapters",
+    "tier": "code",
+    "files": 2,
+    "code_files": 2,
+    "wiki_file": "src/google/adk_community/tools/hitl/adapters/WIKI.md"
+  },
+  {
+    "path": "src/google/adk_community/tools/sdc_agents",
+    "tier": "code",
+    "files": 2,
+    "code_files": 1,
+    "wiki_file": "src/google/adk_community/tools/sdc_agents/WIKI.md"
+  },
+  {
+    "path": "src/google/adk_community/tools/spraay",
+    "tier": "code",
+    "files": 3,
+    "code_files": 3,
+    "wiki_file": "src/google/adk_community/tools/spraay/WIKI.md"
+  },
+  {
+    "path": "tests",
+    "tier": "tests",
+    "files": 16,
+    "code_files": 16,
+    "wiki_file": "tests/WIKI.md"
+  },
+  {
+    "path": "tests/plugins",
+    "tier": "tests",
+    "files": 3,
+    "code_files": 3,
+    "wiki_file": "tests/plugins/WIKI.md"
+  },
+  {
+    "path": "tests/unittests",
+    "tier": "tests",
+    "files": 12,
+    "code_files": 12,
+    "wiki_file": "tests/unittests/WIKI.md"
+  },
+  {
+    "path": "tests/unittests/artifacts",
+    "tier": "tests",
+    "files": 2,
+    "code_files": 2,
+    "wiki_file": "tests/unittests/artifacts/WIKI.md"
+  },
+  {
+    "path": "tests/unittests/memory",
+    "tier": "tests",
+    "files": 2,
+    "code_files": 2,
+    "wiki_file": "tests/unittests/memory/WIKI.md"
+  },
+  {
+    "path": "tests/unittests/services",
+    "tier": "tests",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "tests/unittests/services/WIKI.md"
+  },
+  {
+    "path": "tests/unittests/sessions",
+    "tier": "tests",
+    "files": 2,
+    "code_files": 2,
+    "wiki_file": "tests/unittests/sessions/WIKI.md"
+  },
+  {
+    "path": "tests/unittests/tools",
+    "tier": "tests",
+    "files": 3,
+    "code_files": 3,
+    "wiki_file": "tests/unittests/tools/WIKI.md"
+  },
+  {
+    "path": "tests/unittests/tools/spraay",
+    "tier": "tests",
+    "files": 2,
+    "code_files": 2,
+    "wiki_file": "tests/unittests/tools/spraay/WIKI.md"
+  }
+]
