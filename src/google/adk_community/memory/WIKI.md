@@ -51,5 +51,52 @@ _None._
 - Tests that import this folder: [`tests/unittests/memory/test_open_memory_service.py`](../../../../tests/unittests/memory/test_open_memory_service.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+Memory backend for ADK agents on top of OpenMemory, a self-hosted memory server. `OpenMemoryService` stores session events as memories and searches them for the `load_memory` and `preload_memory` tools.
+
+## How it works
+
+- `add_session_to_memory` (`open_memory_service.py:134`): for each session event, `extract_text_from_event` (`utils.py:18`) joins the non-thought text parts with spaces. Events with no text are skipped. Each remaining event becomes one `POST {base_url}/memory/add` with an `Authorization` header built from the API key.
+- The text is prefixed as `[Author: user, Time: <ts>] text` (lines 84-110). The author and time are parsed back out on search.
+- Payload fields: `content`, `tags`, `metadata`, `salience`, `user_id`.
+- `search_memory` (line 243): `POST {base_url}/memory/query` with `query`, `k` and a `filter` of `user_id` plus, when tags are on, `tags=["app:<app_name>"]` (lines 188-203).
+- `_convert_to_memory_entry` (line 205) matches the leading `[...]` with a regex, extracts `Author:` and `Time:`, and builds a `MemoryEntry`. A result without `content` is dropped.
+
+## Key data structures
+
+`OpenMemoryServiceConfig` (pydantic, line 296):
+
+| Field | Default | Bounds |
+|---|---|---|
+| `search_top_k` | 10 | 1 to 100 |
+| `timeout` | 30.0 | greater than 0 |
+| `user_content_salience` | 0.8 | 0 to 1 |
+| `model_content_salience` | 0.7 | 0 to 1 |
+| `default_salience` | 0.6 | 0 to 1 |
+| `enable_metadata_tags` | True | |
+
+Salience comes from the author: `user` gets the user value, `model` the model value, anything else the default (lines 71-82). Tags are `session:<id>`, `app:<app>` and `author:<name>`.
+
+## Algorithms and business logic
+
+- Errors never propagate. Add logs each failed event and continues. Search catches `HTTPStatusError`, `RequestError` and any other exception and returns an empty `SearchMemoryResponse`.
+- An empty `api_key` raises `ValueError` at construction (line 62), so a missing key fails early.
+
+## Relationships
+
+- Depends on `httpx`, `pydantic`, `google.adk.memory` and `google.adk.memory._utils` (a private ADK module, used for `format_timestamp`).
+- Network: the OpenMemory server at `base_url` (default `http://localhost:8080`). No env vars are read here. The sample reads `OPENMEMORY_API_KEY`.
+
+## Extension points and gotchas
+
+- Add pushes events one HTTP call at a time and has no de-duplication. Adding the same session twice stores each event twice.
+- Because errors are swallowed, a down server looks like "no memories found".
+- The constructor docstring names port 3000 as the default. The code default is 8080.
+- `close()` does nothing (line 291). Each call opens its own `httpx.AsyncClient`.
+- Salience is sent on write but search results do not expose it.
+
+## Tests
+
+`tests/unittests/memory/test_open_memory_service.py`.
 <!-- wiki:narrative:end -->

@@ -36,5 +36,31 @@ Direct files: 2 · Recursive files: 4 · Recursive code files: 3
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+A sample that runs an ADK web server whose memory service is `OpenMemoryService`, selected through an `openmemory://` URI.
+
+## How it works
+
+- `main.py:30` defines `openmemory_factory(uri, **kwargs)`. It joins the URI host and path, adds `http://` when no scheme is present, reads `OPENMEMORY_API_KEY` and returns an `OpenMemoryService`. It raises `ValueError` when the key is empty.
+- `main.py:39` registers the factory for the `openmemory` scheme with `get_service_registry().register_memory_service`.
+- `main.py:42-43` reads `OPENMEMORY_BASE_URL` (default `http://localhost:8080`), strips its scheme and builds `openmemory://<host>`.
+- `main.py:47` calls `get_fast_api_app(agents_dir=".", memory_service_uri=..., web=True)`. `__main__` serves it with uvicorn on `PORT` (default 8000, line 55).
+- The agent in `open_memory_agent/` is found in `agents_dir`.
+
+## Relationships
+
+- Env vars: `OPENMEMORY_API_KEY` (required), `OPENMEMORY_BASE_URL`, `GOOGLE_API_KEY`, `PORT`. `load_dotenv()` reads a local `.env`.
+- Needs a running OpenMemory server (README lists setup).
+- Imports `google.adk_community.memory.OpenMemoryService`.
+
+## Extension points and gotchas
+
+- `adk web` alone does not work. It never runs `main.py`, so the factory is not registered (README says so).
+- `main.py:42` strips `https://`, and the factory re-adds `http://`. An HTTPS OpenMemory server is reached over plain HTTP.
+- The OpenMemory server port (8080) and this app's default port (8000) differ.
+
+## Tests
+
+None for the sample. See `tests/unittests/memory/test_open_memory_service.py`.
 <!-- wiki:narrative:end -->

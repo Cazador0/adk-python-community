@@ -79,5 +79,34 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+Tests for the two plugin families: `AgentGovernancePlugin` and the taxonomy engine. These two files are outside the CI path `tests/unittests`.
+
+## How it works
+
+### test_agent_governance_plugin.py (14 tests)
+
+- Fakes: `_FakePolicyEngine` denies any action whose name contains `shell` or `delete`, and allows the rest. `_FakeAuditService` records each `log_policy_decision` call. `_install_fake_agentmesh` places fake `agentmesh` modules in `sys.modules`.
+- An autouse fixture removes the fake modules after every test. The `policy_dir` fixture writes one deny rule file into `tmp_path`.
+- Pinned behaviour: safe tools return `None`; `shell_exec` and `file_delete` return `error: policy_denied` with the matched rule; every decision lands in the audit log with action and decision; `fail_open=True` with no engine passes all calls; a missing `policy_dir` still constructs; a custom `agent_did` is kept; `strict=True` raises on a bad policy file and the default skips it; evaluation runs on a different thread than the test.
+
+### test_taxonomy_plugin.py (11 tests)
+
+- Covers `TaxonomyTerm` defaults, both registry loaders (flat and JSON-LD), the pipeline union (`["eng", "finance"]`), the default allow rule, `list_skills` filtering, prioritisation and system-prompt steering, `{taxonomy:name}` interpolation, the unresolved-variable warning, and `shape_skill` with a custom policy.
+- `test_taxonomy_plugin_path_validation` (line 353) feeds `/etc/passwd`, `C:\Windows\System32`, a UNC path, `../../traversal` and `subdir\..\parent`, and expects `INVALID_ARGUMENTS`.
+
+## Relationships
+
+Imports `google.adk_community.plugins` and `plugins.taxonomy`, and ADK `Skill` and `Frontmatter` models. `unittest.mock` stands in for tools and contexts.
+
+## Extension points and gotchas
+
+- `test_raises_import_error_when_agentmesh_missing` patches `_setup` to raise, so it never reaches the real `except ImportError` branch (`agent_governance_plugin.py:122`). That branch is untested.
+- `test_fail_open_mode_allows_construction` depends on whether `agentmesh` happens to be installed.
+- `DefaultKeywordResolver` has no test.
+
+## Tests
+
+This page is the test description. Run with `pytest tests/plugins`.
 <!-- wiki:narrative:end -->

@@ -33,5 +33,37 @@ _None._
 - Tests that import this folder: [`tests/unittests/test_sdc_agents_imports.py`](../../../../../tests/unittests/test_sdc_agents_imports.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+A thin re-export of the PyPI package `sdc-agents`, so its toolsets import from the `google.adk_community` namespace. The docstring describes eight `BaseToolset` classes (32 tools) that turn relational, CSV, JSON and document-store data into validated SDC4 artifacts with an audit trail.
+
+## How it works
+
+`__init__.py:27-36` imports `load_config`, `SDCAgentsConfig` and eight toolsets from `sdc_agents`. `__all__` lists the same ten names. There is no logic here.
+
+| Toolset | Role (from the README) |
+|---|---|
+| `CatalogToolset` | find published SDC4 models, download artifacts |
+| `IntrospectToolset` | infer column types from a datasource |
+| `MappingToolset` | match columns to model components |
+| `AssemblyToolset` | compose data models from catalog components |
+| `GeneratorToolset` | generate and preview XML instances |
+| `ValidationToolset` | validate and sign instances |
+| `DistributionToolset` | deliver RDF triples to Fuseki, Neo4j, GraphDB or REST |
+| `KnowledgeToolset` | index documents for semantic search |
+
+## Relationships
+
+- Needs the `sdc-agents` extra, pinned `>=4.3.3` and only on Python 3.11 or later (`pyproject.toml`).
+- The import is unconditional. Importing this module without the package raises `ImportError`.
+- Used by `contributing/samples/sdc_agents_demo/` and `tests/unittests/test_sdc_agents_imports.py`.
+
+## Extension points and gotchas
+
+- To expose a new toolset, import it here and add it to `__all__`. The test `test_all_list_complete` pins the exact name set, so update it too.
+- The behaviour lives in the external package, so read its repository (linked in the README) for tool details.
+
+## Tests
+
+`tests/unittests/test_sdc_agents_imports.py` checks that every export resolves. It skips when `sdc_agents` is missing or Python is older than 3.11.
 <!-- wiki:narrative:end -->

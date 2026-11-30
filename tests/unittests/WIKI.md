@@ -45,5 +45,27 @@ Direct files: 2 · Recursive files: 12 · Recursive code files: 12
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The unit-test tree that CI runs (`pytest tests/unittests`). Most tests live in subfolders. This folder holds one module of its own.
+
+## How it works
+
+`test_sdc_agents_imports.py` checks the re-export module `google.adk_community.tools.sdc_agents`:
+
+- An autouse fixture calls `pytest.importorskip("sdc_agents")`. A module-level `skipif` skips everything below Python 3.11.
+- It asserts that the module imports, that `load_config` is callable, that `SDCAgentsConfig` exists, that each of the eight toolsets resolves (parametrized), and that `__all__` equals the exact ten-name set.
+
+## Relationships
+
+Subfolders: `artifacts`, `memory`, `sessions`, `services`, `tools` (with `spraay`). `__init__.py` files make them packages, except `services/` and `tools/`.
+
+## Extension points and gotchas
+
+- A new export in `sdc_agents/__init__.py` needs an update to the expected set here, or `test_all_list_complete` fails.
+- These tests do not call any toolset. They prove only that names import.
+
+## Tests
+
+12 test cases in this folder (3 plain, 8 parametrized, 1 `__all__` check).
 <!-- wiki:narrative:end -->

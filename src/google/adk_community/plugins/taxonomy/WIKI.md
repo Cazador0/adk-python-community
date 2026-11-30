@@ -82,5 +82,47 @@ _None._
 - Tests that import this folder: [`tests/plugins/test_taxonomy_plugin.py`](../../../../../tests/plugins/test_taxonomy_plugin.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+A policy engine that decides which ADK skills an agent may see and use, based on the topics ("taxonomies") active in the current conversation. It also rewrites skill text and the system prompt. `TaxonomyPlugin` is the ADK plugin that applies it.
+
+## How it works
+
+1. `before_model_callback` (`taxonomy_plugin.py:69`) runs the `resolver` on the upcoming `LlmRequest`. The result list is stored in `callback_context.state["_active_taxonomies"]` (key defined at line 38). It then lets the policy rewrite `llm_request.config.system_instruction` through `shape_system_instruction`. With no resolver it does nothing.
+2. `before_tool_callback` (line 99) only acts on `list_skills`, `load_skill`, `load_skill_resource` and `run_skill_script` (lines 40-45).
+   - `list_skills` goes to `_filter_list_skills` (line 183). It keeps allowed skills, calls `prioritize_skills`, `shape_description` and `shape_skill` on each, and returns `{"result": <skills as XML>}`.
+   - For the other three it validates `skill_name` (no NUL, `/`, `\`, `.` or `..`) and `file_path` (no absolute POSIX or Windows path, no drive, no `..` part). Failures return `error_code: INVALID_ARGUMENTS`.
+   - It then fetches the skill from the toolset and asks `policy.is_skill_allowed`. A refusal returns `error_code: SKILL_NOT_PERMITTED`.
+3. `after_tool_callback` (line 222) rewrites the `instructions` field of a `load_skill` result with `policy.shape_instructions`.
+
+## Key data structures
+
+- `TaxonomyTerm` (`taxonomy_config.py:26`): `id`, `parent_id` (alias `parentId`), `name`, `definition`, `alt_labels` (alias `altLabels`), `variables` (name to value), `triggers` (phrases).
+- `TaxonomyRegistry` (line 49): `terms` dict keyed by id. Loaders: `from_flat_json` (line 73) and `from_json_ld` for SKOS (line 82; reads `@id`, `prefLabel`, `altLabel`, `definition`, `broader`, `variables`, `triggers`). Lookups: `get_term`, `get_children`, `list_ids`.
+- `TaxonomyResolver` (`policy.py:29`): abstract `resolve_taxonomies(context, llm_request) -> list[str]`.
+- `SkillPolicy` (line 110): abstract `is_skill_allowed` and `shape_instructions`. Hook methods with pass-through defaults: `shape_description`, `shape_system_instruction`, `prioritize_skills`, `shape_skill`.
+
+## Algorithms and business logic
+
+- `TaxonomyPipeline` (`policy.py:52`) runs resolvers in order and returns the set union of their results. Set order is arbitrary, so the output list order varies.
+- `DefaultKeywordResolver` (line 74) scans every text part of every turn in `llm_request.contents`. A term is active if any trigger, or any `alt_label` when there are no triggers, appears as a case-insensitive substring.
+- `DefaultSkillPolicy` (line 267) reads a skill's binds from frontmatter `taxonomy_binds`, or from the extra fields `taxonomy-binds` and `taxonomy_binds` (line 223). A skill with no binds is always allowed. Otherwise at least one bind must be in the active set.
+- `_interpolate_variables` (line 243) replaces `{taxonomy:name}` with the `variables[name]` of the first active term that defines it. An unknown name becomes an empty string and logs a warning.
+- `shape_skill` (line 197) rebuilds the skill from `name`, shaped description and extra frontmatter fields. It drops declared fields of Frontmatter subclasses. Override it with `model_copy` to keep them (tested).
+
+## Relationships
+
+Depends on `google.adk.skills`, `google.adk.plugins.base_plugin` and `pydantic`. Reads the private toolset methods `_get_or_fetch_skill` and `_list_skills`. Imported by `plugins/__init__.py` and `tests/plugins/test_taxonomy_plugin.py`.
+
+## Extension points and gotchas
+
+- Subclass `TaxonomyResolver` for a model-based classifier and `SkillPolicy` for custom access rules. Combine resolvers with `TaxonomyPipeline`.
+- Skill gating and `list_skills` filtering only run when both `policy` and `resolver` are set (lines 158, 187). With no resolver, all skills stay visible. The path checks still run.
+- The check `".." in skill_name.split("/")` at `taxonomy_plugin.py:132` is redundant, since any `/` already fails an earlier test.
+- Reliance on the private toolset methods can break when ADK changes.
+- Variables are interpolated into system prompts, descriptions and instructions, so a term's `variables` text goes straight into model input.
+
+## Tests
+
+`tests/plugins/test_taxonomy_plugin.py` covers the registry loaders, the pipeline, list filtering, steering, interpolation and path checks. Nothing calls `DefaultKeywordResolver`.
 <!-- wiki:narrative:end -->

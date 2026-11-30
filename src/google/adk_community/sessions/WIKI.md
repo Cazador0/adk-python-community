@@ -58,5 +58,48 @@ _None._
 - Tests that import this folder: [`tests/unittests/sessions/test_redis_session_service.py`](../../../../tests/unittests/sessions/test_redis_session_service.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+Session storage for ADK in Redis or Redis Cluster. `RedisSessionService` lets several agent processes share sessions and state, with automatic expiry.
+
+## How it works
+
+Keys (`redis_session_service.py:49-66`):
+
+| Key builder | Type | Content |
+|---|---|---|
+| `RedisKeys.session` gives `session:{id}` | string | orjson dump of the whole `Session` |
+| `RedisKeys.user_sessions` (line 57) | set | session ids of one user |
+| `RedisKeys.app_state` gives `app:{app}` | hash | app-scoped state |
+| `RedisKeys.user_state` gives `user:{app}:{user}` | hash | user-scoped state |
+
+- `__init__` (line 72) builds `RedisCluster.from_url` when `cluster_uri` is set, else `Redis.from_url` for `uri`, else `Redis(host, port, db)`. Extra kwargs pass to the client. `expire` defaults to 3600 seconds.
+- `create_session` (line 99): a blank id becomes a uuid4. A pipeline (no transaction) adds the id to the user set, sets the set TTL, and stores the session with `ex=expire`. It then merges app and user state.
+- `get_session` (line 136): `GET` the key. If it is missing, it removes the id from the user set and returns `None`. Otherwise it parses and validates, applies `num_recent_events` and `after_timestamp` (bisect on event timestamps), and merges state.
+- `append_event` (line 196): calls the base class, sets `last_update_time`, deletes `temp:` keys from state, then in one pipeline refreshes the set TTL, writes `app:` and `user:` deltas with `HSET`, and rewrites the session with a fresh TTL.
+- `list_sessions` (line 169) returns sessions with `events` and `state` emptied.
+- `_load_sessions` (line 250) groups session keys by `key_slot` and fetches each slot group in its own pipeline, in parallel. This avoids cross-slot errors on a cluster. Ids with no data are removed from the set (line 299).
+- `health_check` (line 91) pings Redis and returns a bool.
+
+## Key data structures
+
+`utils._json_serializer` is the orjson `default` hook. It turns sets into lists, bytes into base64 text, datetimes into ISO strings, UUIDs into strings, and `Decimal` into float. Anything else becomes `str(obj)`.
+
+## Relationships
+
+- Depends on `redis` (core dependency), `orjson`, `google.adk.sessions`.
+- Env vars: none. Connection settings come from constructor arguments.
+- Network: Redis only.
+
+## Extension points and gotchas
+
+- The `session:{id}` key has no app or user in it. `get_session` does not check that `app_name` and `user_id` match the stored session, and two users who pick the same id overwrite each other.
+- App and user state hashes have no TTL. Session keys expire after `expire` seconds, state does not.
+- A session that expires while the user set still lists it is cleaned up lazily, on the next read.
+- Reads and writes are not atomic. Concurrent `append_event` calls on one session can lose events, because each rewrites the full JSON.
+- A failed parse in `get_session` logs and returns `None`.
+
+## Tests
+
+`tests/unittests/sessions/test_redis_session_service.py` (15 tests, mocked client).
 <!-- wiki:narrative:end -->

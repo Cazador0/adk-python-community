@@ -35,5 +35,35 @@ Direct files: 2 · Recursive files: 3 · Recursive code files: 1
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+A minimal sample that wires `AgentGovernancePlugin` into an ADK `Runner` with a YAML policy directory.
+
+## How it works
+
+- `main.py:30-43` builds the plugin with `policy_dir=Path(__file__).parent / "policies"` and `agent_did="did:mesh:adk-demo-agent"`.
+- It creates an `Agent` named `governed-research-agent` on `gemini-2.0-flash` and passes `plugins=[plugin]` to `Runner`.
+- Run as a script, it builds the runner and prints one line (`main.py:46-48`). It sends no prompt.
+
+## Key data structures
+
+`policies/default.yaml` holds three rules and `default_action: allow`:
+
+- `block-shell-execution`: deny `shell_exec`, `code_exec`, `file_delete`, priority 100.
+- `require-approval-for-payments`: `require_approval` for `process_payment`, priority 90, one approver.
+- `rate-limit-api-calls`: allow `api_call` with `limit: "100/hour"`, priority 50.
+
+## Relationships
+
+Needs `agentmesh-platform` (`pip install agentmesh-platform`). Imports `google.adk_community.plugins.AgentGovernancePlugin`. The README in this folder (80 lines) explains the policy file.
+
+## Extension points and gotchas
+
+- The sample agent has no tools, so none of the three rules can fire. Add a tool named like a rule target to see a denial.
+- The plugin only returns a denial when the engine reports `allowed` false. How `require_approval` and `limit` map to that flag is decided inside `agentmesh` and is unclear from this repo.
+- `main.py:48` uses an f-string with no placeholder.
+
+## Tests
+
+None for the sample. The plugin is covered by `tests/plugins/test_agent_governance_plugin.py`.
 <!-- wiki:narrative:end -->

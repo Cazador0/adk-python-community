@@ -40,5 +40,29 @@ Direct files: 1 · Recursive files: 3 · Recursive code files: 3
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+Tests for the HITL gateway wrapper. The `spraay/` subfolder holds the payment tool tests.
+
+## How it works
+
+`test_hitl_gateway.py` (6 tests):
+
+- `_serialise_args` with positional arguments, with keyword-only arguments, and with a non-JSON object, which must fall back to a string.
+- `_make_mock_client(status)` (line 59) builds an `AsyncMock` that works as an async context manager. Its `post` returns `{"id": "abc-123"}` and its `get` returns the chosen status.
+- Tests patch `google.adk_community.tools.hitl.gateway.httpx.AsyncClient` with it: `approved` runs a function and returns `action_result == 5` with decision `APPROVED` and the default note; `rejected` raises `PermissionError` matching `rejected`; `escalated` raises `PermissionError`.
+
+## Relationships
+
+Imports `hitl_tool` and `_serialise_args` from `tools/hitl/gateway.py`. No server runs, so no network access.
+
+## Extension points and gotchas
+
+- The mock returns the final status on the first poll, so the sleep and jitter path never runs and the timeout path has no test.
+- The `poll_interval` argument bug (ignored in `gateway.py:144`) is not caught.
+- No test for an unknown status, which returns `None`.
+
+## Tests
+
+This page is the test description. Run with `pytest tests/unittests/tools`.
 <!-- wiki:narrative:end -->

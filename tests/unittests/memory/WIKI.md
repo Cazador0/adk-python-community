@@ -51,5 +51,27 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+Tests for `OpenMemoryService` and `OpenMemoryServiceConfig` with a mocked `httpx.AsyncClient`. No OpenMemory server is needed.
+
+## How it works
+
+- Module-level data: `MOCK_SESSION` holds four events: a user text event, a model text event, an event with no content, and a function-call event. Only the two text events should produce memories. `MOCK_SESSION_WITH_EMPTY_EVENTS` has none.
+- Fixtures (lines 85-118): `mock_httpx_client` patches `httpx.AsyncClient` inside the service module. `memory_service` and `memory_service_with_config` build the service on it.
+- `TestOpenMemoryServiceConfig` (4 tests): defaults, custom values, `search_top_k` bounds, and that an empty API key raises.
+- `TestOpenMemoryService` (9 tests): add succeeds and posts one request per text event; empty events are skipped; configured salience values reach the payload; `enable_metadata_tags=False` drops tags; an HTTP error does not raise; search maps results to entries; search sends the user and app filters; search sends `k` from the config; a search error returns an empty response.
+
+## Relationships
+
+Imports from `google.adk_community.memory.open_memory_service`, ADK `Event` and `Session`, and `google.genai.types`.
+
+## Extension points and gotchas
+
+- The tests pin the posted payload shape, so changing the `[Author: ..., Time: ...]` prefix or the `/memory/add` path breaks them on purpose.
+- The regex parser in `_convert_to_memory_entry` is covered only through search results. Malformed content has no direct test.
+
+## Tests
+
+This page is the test description. Run with `pytest tests/unittests/memory`.
 <!-- wiki:narrative:end -->

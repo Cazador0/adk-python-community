@@ -54,5 +54,41 @@ _None._
 - Tests that import this folder: [`tests/unittests/services/test_hitl_approval_api.py`](../../../../../tests/unittests/services/test_hitl_approval_api.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+A small FastAPI service that stores human approval requests for agent tool calls. Agents file a request, supervisors decide it, and the agent reads the decision. It is the server half of the HITL feature. The client half is `tools/hitl/`.
+
+## How it works
+
+- `api.py:33` creates `app` ("ADK HITL Approval API", version 0.1.0). A lifespan hook runs `init_db()` once at startup (line 28). `GET /health` returns `{"status": "ok"}`.
+- `routes.py` mounts a router at `/approvals`:
+  - `POST /` creates a request and returns 201 (line 36). JSON fields `payload` and `response_schema` are stored as text.
+  - `GET /pending` lists pending requests, newest first (line 65).
+  - `GET /audit` lists everything, newest first, with optional `agent_name` and `decision` filters (line 77). `decision` is compared with the stored status.
+  - `GET /{request_id}` returns one, or 404 (line 94).
+  - `POST /{request_id}/decide` takes an `ApprovalDecision` (line 101). It returns 409 if the status is not `pending` (line 109). Otherwise it sets `status`, `decided_by`, `decision_notes`, `escalated_to` and a UTC `decided_at`, and replaces `payload` when the decision carries one.
+- `_to_pydantic` converts a database row through `ApprovalRequest.model_validate`, which parses the JSON text columns back to dicts.
+
+## Key data structures
+
+`ApprovalRequestDB` (`store.py:35`, table `approval_requests`): `id` (uuid string primary key), `session_id`, `invocation_id`, `function_call_id`, `app_name`, `user_id`, `agent_name`, `tool_name`, `message`, `payload` (JSON text), `response_schema` (JSON text), `risk_level`, `status`, `created_at`, `decided_at`, `decided_by`, `decision_notes`, `escalated_to`.
+
+## Relationships
+
+- Imports the pydantic models from `google.adk_community.tools.hitl.models` (`routes.py:28`).
+- Env var `HITL_DB_PATH` sets the SQLite file (default `./hitl.db`, `store.py:62`). The engine is built at import time with `sqlite+aiosqlite`.
+- Needs the `hitl` extra: `fastapi`, `sqlalchemy`, `aiosqlite`. Run with uvicorn.
+- Callers: `tools/hitl/gateway.py`, the Streamlit sample dashboard, `tests/unittests/services/test_hitl_approval_api.py`.
+
+## Extension points and gotchas
+
+- No access control on any endpoint. `reviewer_id` comes from the request body, so any caller can decide any request.
+- The `decision` value is not validated. Any string becomes the status, including values the gateway does not know.
+- Nothing sets the `expired` status that `models.py` defines. Pending requests stay pending forever.
+- Posting a request with an existing `id` hits the primary key. No handler turns that into a 4xx.
+- `created_at` and `decided_at` use a timezone-naive `DateTime` column, so SQLite drops the UTC offset.
+
+## Tests
+
+`tests/unittests/services/test_hitl_approval_api.py` (5 tests, in-memory SQLite).
 <!-- wiki:narrative:end -->

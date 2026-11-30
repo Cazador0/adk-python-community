@@ -78,5 +78,26 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+Tests for `S3ArtifactService` using an in-memory fake of the aioboto3 S3 client. No AWS access is needed.
+
+## How it works
+
+- Fakes (`test_s3_artifact_service.py:38-262`): `MockS3Object`, `MockS3Bucket`, `MockS3ResponseBody`, `MockS3Client`, `MockS3Paginator`, `MockS3Session`. The client implements put, get, head, delete and list calls. `put_object` honours `IfNoneMatch="*"` by raising a `PreconditionFailed` `ClientError` when the key exists (lines 113-118).
+- The `mock_s3_service` fixture (line 264) patches `aioboto3.Session`, builds the service with bucket `test_bucket`, and assigns the fake session.
+- 13 tests: empty load returns `None`; save, load and delete; key listing, including the `user:` prefix; version listing; `list_artifact_versions` and `get_artifact_version`, including missing artifact and out-of-range version; empty artifact; custom metadata round trip; text round trip (a non-ASCII string); sequential saves yielding versions 0 and 1.
+
+## Relationships
+
+Imports `google.adk_community.artifacts.S3ArtifactService`. Needs `aioboto3` and `botocore` installed so the lazy imports in the service resolve.
+
+## Extension points and gotchas
+
+- `test_save_artifact_version_conflict_retry` (line 634) saves twice in order. It never injects a conflict, so the retry loop and the backoff in `save_artifact` are not exercised, even though the fake can raise `PreconditionFailed`.
+- The 2 KB metadata limit, `save_max_retries` exhaustion and batch delete over 1000 keys have no test.
+
+## Tests
+
+This page is the test description. Run with `pytest tests/unittests/artifacts`.
 <!-- wiki:narrative:end -->

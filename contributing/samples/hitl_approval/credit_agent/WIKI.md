@@ -33,5 +33,28 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The ADK agent in the HITL demo. It exposes one tool that needs supervisor approval before it runs.
+
+## How it works
+
+- `agent.py:43-61` defines `apply_account_credit(account_id, amount, reason)`, decorated with `@hitl_tool(agent_name="credit_agent")`. The body returns a fixed dict. A real billing call is left as a comment.
+- `agent.py:64-80` defines `root_agent` on `gemini-2.5-flash` with `FunctionTool(apply_account_credit)`.
+- The instruction tells the model to say the request is under supervisor review, confirm on approval, and apologise on rejection (`agent.py:71-78`).
+- `__init__.py` does `from . import agent`, which is what `adk web` needs to find `root_agent`.
+
+## Relationships
+
+Imports `google.adk_community.tools.hitl.gateway.hitl_tool`. `agent.py:35` inserts a parent path into `sys.path`. Needs the API on port 8000 (override with `ADK_HITL_API_URL`).
+
+## Extension points and gotchas
+
+- On approval the tool result is wrapped as `{"supervisor_decision", "supervisor_notes", "action_result"}`, so the model sees the approval.
+- A rejection raises `PermissionError` inside the tool. ADK passes that error text to the model.
+- The decorator hard-codes `app_name="adk_chatbot"` and `user_id="current_user"` in the request (`gateway.py:75-76`), so the dashboard shows those values for every call.
+
+## Tests
+
+None for the sample. See `tests/unittests/tools/test_hitl_gateway.py`.
 <!-- wiki:narrative:end -->

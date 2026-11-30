@@ -43,5 +43,42 @@ Direct files: 2 · Recursive files: 6 · Recursive code files: 6
 - Tests that import this folder: [`tests/plugins/test_agent_governance_plugin.py`](../../../../tests/plugins/test_agent_governance_plugin.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+ADK plugins that sit on the agent loop and enforce rules. `AgentGovernancePlugin` gates tool calls with policy files. The `taxonomy/` subpackage gates and reshapes skills by topic. Callers pass the plugin objects to `Runner(plugins=[...])`.
+
+## How it works
+
+`__init__.py` re-exports `AgentGovernancePlugin` and the taxonomy classes: `DefaultSkillPolicy`, `SkillPolicy`, `TaxonomyPipeline`, `TaxonomyPlugin`, `TaxonomyRegistry`, `TaxonomyResolver`, `TaxonomyTerm`.
+
+### AgentGovernancePlugin (`agent_governance_plugin.py`)
+
+1. The constructor (`:78-90`) sets the plugin name `agent_governance` (line 85), resolves `policy_dir`, then runs `_setup` (line 92).
+2. `_setup` imports `agentmesh.governance.policy.PolicyEngine` and `agentmesh.services.audit.AuditService`, then loads every `*.yaml` in sorted order with `engine.load_yaml`.
+3. A file that fails to load is skipped with a warning. With `strict=True` it raises `RuntimeError`.
+4. A missing `policy_dir` only logs a warning.
+5. If `agentmesh` cannot be imported, `fail_open=False` (default) raises `_GovernanceUnavailableError`, a subclass of `ImportError` (line 39). With `fail_open=True` the plugin logs and runs with no engine.
+6. `before_tool_callback` (line 133) returns `None` when there is no engine. Otherwise it runs `engine.evaluate(agent_did=..., context={"action": tool.name, "tool_args": ...})` in the default thread pool via `run_in_executor`, so a slow engine does not block the event loop.
+7. It writes an audit record with `log_policy_decision` for every decision, allowed or denied.
+8. A denial returns `{"error": "policy_denied", "reason": ..., "matched_rule": ...}`. ADK treats a returned dict as the tool result and skips the tool.
+
+## Key data structures
+
+The plugin class is the only type. The policy context is a two-key dict: `action` (the tool name) and `tool_args`. The default agent id is `did:mesh:adk-agent`.
+
+## Relationships
+
+- Dependencies: `google.adk.plugins.base_plugin`, `google.adk.tools`, optional `agentmesh-platform`. The taxonomy subpackage needs `google.adk.skills`.
+- Reads YAML policy files from `policy_dir`. No env vars, no network calls in this repo's code.
+- Used by `contributing/samples/agent_governance/`.
+
+## Extension points and gotchas
+
+- Tool arguments go to the audit log unredacted. An argument that holds a sensitive value lands in audit data.
+- `DefaultKeywordResolver` is exported by `taxonomy/__init__.py` but not by this folder's `__init__.py`. Import it from `plugins.taxonomy`.
+- Only tool calls are gated. Model calls and model output are not.
+
+## Tests
+
+`tests/plugins/test_agent_governance_plugin.py` and `tests/plugins/test_taxonomy_plugin.py`. Neither path is in the CI run.
 <!-- wiki:narrative:end -->

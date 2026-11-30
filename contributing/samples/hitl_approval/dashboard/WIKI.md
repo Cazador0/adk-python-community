@@ -33,5 +33,30 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+A Streamlit page where a supervisor reviews and decides pending approval requests.
+
+## How it works
+
+- `app.py:24` fixes `API_BASE = "http://localhost:8000"`.
+- A sidebar select filters by `All`, `pending`, `approved`, `rejected`, `escalated` (lines 50-52). A Refresh button calls `st.rerun()`.
+- `pending` reads `GET /approvals/pending`. Every other filter reads `GET /approvals/audit` with a `decision` query parameter (lines 59-66).
+- Each request renders as an expander with app, user, agent, tool, session, message and the payload as JSON.
+- For a pending request the page shows a note box and three buttons (lines 113-126). Each button calls `_resolve` (line 27), which posts to `/approvals/{id}/decide` with `reviewer_id` fixed to `dashboard_admin`.
+
+## Relationships
+
+Depends on `httpx` and `streamlit` (see `../requirements.txt`). Talks only to the HITL API. Run with `streamlit run contributing/samples/hitl_approval/dashboard/app.py`.
+
+## Extension points and gotchas
+
+- There is no auto-refresh. A new request appears only after the Refresh button or a widget action.
+- The reviewer identity is a constant, so the audit log cannot tell supervisors apart.
+- The API URL is not configurable, unlike the gateway's `ADK_HITL_API_URL`.
+- Edited payloads are never sent. The page only posts `decision`, `reviewer_id` and `notes`.
+
+## Tests
+
+None.
 <!-- wiki:narrative:end -->

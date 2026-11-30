@@ -39,5 +39,26 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+Integration-style tests for the HITL approval FastAPI app, using an in-memory SQLite database and an ASGI test client.
+
+## How it works
+
+- `test_hitl_approval_api.py` skips itself with `importorskip` when `sqlalchemy`, `fastapi` or `aiosqlite` is missing.
+- Fixtures: `db_session` creates an engine on `sqlite+aiosqlite:///:memory:`, creates all tables from `Base.metadata`, and yields one session. `client` overrides the `get_db` dependency to use that session and talks to the app through `httpx.ASGITransport` at `http://test`.
+- 5 tests: `/health` returns ok; creating a request returns 201 with status `pending` and the tool name; deciding a request sets `approved`, the notes and a `decided_at`; deciding twice returns 409; listing `/approvals/pending` returns only the two pending requests created.
+
+## Relationships
+
+Imports `app` from `services.hitl_approval.api` and `Base`, `get_db` from `store`. The folder has no `__init__.py`.
+
+## Extension points and gotchas
+
+- Untested routes: `GET /approvals/audit` with filters, `GET /approvals/{id}` including 404, and a decision that carries a replacement payload.
+- The lifespan hook is bypassed because the fixture creates tables itself, so `init_db` has no test.
+
+## Tests
+
+This page is the test description. Run with `pytest tests/unittests/services`.
 <!-- wiki:narrative:end -->

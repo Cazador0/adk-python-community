@@ -29,5 +29,29 @@ Direct files: 2 · Recursive files: 3 · Recursive code files: 1
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+A sample `LlmAgent` that chains five SDC Agents toolsets to govern a CSV datasource.
+
+## How it works
+
+- `agent.py:43-49` reads `SDC_API_KEY` at import time and raises `ValueError` if it is missing.
+- `agent.py:51-64` builds `SDCAgentsConfig` with the SDCStudio URL (`SDC_BASE_URL`, with a default), one CSV datasource `sample` at `./data/sample.csv`, a cache root `.sdc-cache` and an audit file `.sdc-cache/audit.jsonl`.
+- `agent.py:66` defines `root_agent` with `IntrospectToolset`, `CatalogToolset`, `MappingToolset`, `AssemblyToolset` and `ValidationToolset`.
+- The seven-step instruction walks from introspection to validation.
+- `data/sample.csv` holds 12 lab-result rows with columns `patient_id`, `test_date`, `test_name`, `result_value`, `result_units`, `reference_low`, `reference_high`.
+
+## Relationships
+
+Needs `pip install google-adk-community[sdc-agents]`, Python 3.11+, `SDC_API_KEY`, `GOOGLE_API_KEY`. Network calls go to the SDCStudio host. Run with `adk run .` or `adk web .` from this folder.
+
+## Extension points and gotchas
+
+- The CSV path is relative, so run from this folder.
+- `README.md` says the demo composes two toolsets (Catalog and Introspect). The code composes five. The README is out of date.
+- Importing the module fails without the key, so `adk` lists the agent as broken until it is set.
+
+## Tests
+
+None. `tests/unittests/test_sdc_agents_imports.py` checks only the re-exports.
 <!-- wiki:narrative:end -->

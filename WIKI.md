@@ -42,5 +42,74 @@ Direct files: 7 · Recursive files: 90 · Recursive code files: 55
 - optional-dependencies.test: `pytest`, `pytest-asyncio`
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+This repo is a pip package named `google-adk-community` (version 0.5.0, `src/google/adk_community/version.py:16`). It holds community-contributed extensions for Google's Agent Development Kit (ADK): session storage, memory, artifact storage, plugins and tools. Agent authors install it next to `google-adk` and pass its classes to an ADK `Runner`, `Agent` or the ADK CLI.
+
+## Architecture
+
+The package mirrors the layout of core ADK. Each folder subclasses or plugs into one ADK extension point.
+
+| Folder | ADK extension point | Class or function |
+|---|---|---|
+| `sessions/` | `BaseSessionService` | `RedisSessionService` |
+| `memory/` | `BaseMemoryService` | `OpenMemoryService` |
+| `artifacts/` | `BaseArtifactService` | `S3ArtifactService` |
+| `plugins/` | `BasePlugin` | `AgentGovernancePlugin`, `TaxonomyPlugin` |
+| `tools/hitl/` | tool wrapper | `hitl_tool` |
+| `services/hitl_approval/` | none (standalone FastAPI app) | `app` |
+| `tools/spraay/` | function tools | four `spraay_batch_*` functions |
+| `tools/sdc_agents/` | `BaseToolset` | re-exports of the `sdc-agents` package |
+
+```mermaid
+flowchart LR
+  Runner["ADK Runner / Agent"] --> Sessions["sessions: RedisSessionService"]
+  Runner --> Memory["memory: OpenMemoryService"]
+  Runner --> Artifacts["artifacts: S3ArtifactService"]
+  Runner --> Plugins["plugins: Governance, Taxonomy"]
+  Runner --> Tools["tools: spraay, sdc_agents, hitl"]
+  Sessions --> Redis[(Redis)]
+  Memory --> OM["OpenMemory HTTP API"]
+  Artifacts --> S3[(S3 bucket)]
+  Plugins --> AGT["agentmesh policy engine"]
+  Tools --> HitlGW["hitl gateway"]
+  HitlGW --> Api["services/hitl_approval FastAPI"]
+  Api --> Sqlite[(SQLite)]
+  Dash["Streamlit dashboard (sample)"] --> Api
+  Tools --> Base["Base chain RPC"]
+```
+
+## Entry points
+
+- `google.adk_community` imports `artifacts`, `memory`, `sessions` and `version` eagerly (`__init__.py:15-18`). That pulls in `redis` and `httpx` at import time. `aioboto3` loads later, inside `S3ArtifactService.__init__`.
+- `plugins`, `tools` and `services` are not imported by the package root. Import them by full path.
+- The approval API starts with `uvicorn google.adk_community.services.hitl_approval.api:app --port 8000`.
+- The samples under `contributing/samples/` are runnable examples. The package build includes only `src/`.
+
+## Install, run, test
+
+- Install: `pip install google-adk-community`. Extras in `pyproject.toml`: `s3`, `sdc-agents` (Python 3.11+), `spraay`, `hitl`, `test`.
+- Develop: `uv sync --all-extras` (CONTRIBUTING.md:147).
+- Test: `pytest ./tests/unittests` (CONTRIBUTING.md:155). CI runs the same path after `uv sync --extra test` (`.github/workflows/unit-tests.yaml`).
+- Format: `./autoformat.sh` runs isort, then pyink with 2-space indentation and line length 80 (`pyproject.toml`).
+- pytest uses `asyncio_mode = "auto"`, so async tests need no marker.
+
+## Reading order
+
+1. `src/google/adk_community/sessions/` and `artifacts/`: the clearest service implementations.
+2. `src/google/adk_community/memory/`: HTTP backend with payload mapping.
+3. `src/google/adk_community/plugins/`: governance first, then the taxonomy engine.
+4. `src/google/adk_community/tools/hitl/` with `services/hitl_approval/`: one feature split across two folders.
+5. `src/google/adk_community/tools/spraay/` and `tools/sdc_agents/`.
+6. `contributing/samples/`, then `tests/`.
+
+## Gotchas
+
+- `tests/plugins/` is outside the CI path `tests/unittests`. The two plugin test files do not run in CI.
+- The HITL stack has three processes (API, dashboard, agent) and a SQLite file. See `tools/hitl/WIKI.md`.
+- Extras are optional, but `sessions` and `memory` need `redis` and `httpx`, which are core dependencies.
+
+## Tests
+
+`tests/` holds 16 files. Every service and tool has a test file, except the HITL ADK 1.x adapter. See `tests/WIKI.md`.
 <!-- wiki:narrative:end -->

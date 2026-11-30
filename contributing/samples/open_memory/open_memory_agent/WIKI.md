@@ -33,5 +33,27 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The agent that `open_memory/main.py` serves. It shows how an agent reads from a memory service.
+
+## How it works
+
+- `agent.py:22-23` defines `update_current_time`, a `before_agent_callback` that writes `state['_time']` as an ISO timestamp.
+- `agent.py:25` defines `root_agent` on `gemini-2.5-flash` with tools `preload_memory` and `load_memory` from `google.adk.tools`.
+- The instruction (lines 30-34) tells the model to call `load_memory` when it does not know an answer, to retry with other keywords, and ends with `Current time: {_time}`, which ADK fills from state.
+- `__init__.py` imports `agent` so ADK finds `root_agent`.
+
+## Relationships
+
+Depends only on `google.adk`. The runner supplies the memory backend. This folder does not.
+
+## Extension points and gotchas
+
+- `preload_memory` injects memory into every request. `load_memory` is a model-called tool. Both query the configured memory service.
+- With no memory service configured, both tools have nothing to search. The wiring lives in `../main.py`.
+
+## Tests
+
+None.
 <!-- wiki:narrative:end -->

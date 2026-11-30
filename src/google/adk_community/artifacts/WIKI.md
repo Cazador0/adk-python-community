@@ -53,5 +53,41 @@ _None._
 - Tests that import this folder: [`tests/unittests/artifacts/test_s3_artifact_service.py`](../../../../tests/unittests/artifacts/test_s3_artifact_service.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+Artifact storage for ADK agents. `S3ArtifactService` stores versioned artifacts in an S3 bucket or an S3-compatible store such as MinIO. ADK runners call it through the `BaseArtifactService` interface.
+
+## How it works
+
+Object keys have the form `{app}/{user}/{session}/{filename}/{version}`. Names that start with `user:` drop the session and become `{app}/{user}/user/{name}/{version}` (`s3_artifact_service.py:140-166`).
+
+- `save_artifact` (line 169): list versions, take `max + 1` (or 0), then `put_object` with `IfNoneMatch="*"` (line 219). S3 rejects the write if the key exists.
+- On `PreconditionFailed` or `ObjectAlreadyExists` it sleeps `min(0.1 * 2**(attempt-1), 5.0)` seconds and retries (lines 229-244). It stops after `save_max_retries` (default 10, `-1` means forever) and raises `RuntimeError`.
+- `load_artifact` (line 252): resolves the latest version when none is given, then `get_object`. A `text/*` content type returns `Part.from_text`, anything else `Part.from_bytes` (line 300).
+- `list_artifact_keys` (line 305) uses `Delimiter="/"` and `CommonPrefixes` so it lists names without listing every version object.
+- `delete_artifact` (line 341) lists versions and calls `delete_objects` in batches of 1000 (line 368).
+- `list_artifact_versions` (line 402) calls `head_object` for each key with a semaphore of 10 (line 416). A key deleted between list and head is skipped.
+
+## Key data structures
+
+- `ArtifactVersion` (from ADK): `version`, `canonical_uri` (`s3://bucket/key`), `custom_metadata`, `create_time`, `mime_type`.
+- Custom metadata is stored as S3 user metadata. Each value is JSON-encoded, keys are lower-cased, and the total including the 11-byte `x-amz-meta-` prefix per key must stay under 2048 bytes, or `ValueError` is raised (lines 83-120).
+
+## Relationships
+
+- Depends on `google.adk.artifacts`, `google.genai.types`, and `aioboto3` and `botocore` (extra `s3`).
+- AWS settings go through the `aws_configs` dict (region, `endpoint_url` for MinIO). The service reads no env vars itself. aioboto3 applies its default AWS configuration lookup.
+- Network: S3 API calls only.
+
+## Extension points and gotchas
+
+- Importing `aioboto3` fails with a hint when the extra is missing (lines 51-57).
+- Saving costs a full paginated version listing, then the write. Cost grows with version count.
+- Text content comes back as `Part.from_text`, so a `text/csv` artifact loses its MIME type on load.
+- A save with neither `inline_data` nor non-empty `text` raises `ValueError` (line 207).
+- `README.md` in this folder is a short usage note.
+
+## Tests
+
+`tests/unittests/artifacts/test_s3_artifact_service.py`. See its page.
 <!-- wiki:narrative:end -->

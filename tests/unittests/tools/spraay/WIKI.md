@@ -61,5 +61,32 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+Unit tests for the Spraay batch payment helpers and tools, with the web3 layer mocked. No chain access.
+
+## How it works
+
+`test_spraay_tools.py` uses `unittest.TestCase` classes and `patch.object` on module functions. 15 tests:
+
+- `TestValidateRecipients` (4): empty list, more than 200, valid addresses, invalid address.
+- `TestCalculateFee` (3): the 0.3 percent fee, zero, and a small amount that rounds down.
+- `TestSpraayBatchEth` (2): a missing private key returns an error dict mentioning `SPRAAY_PRIVATE_KEY`; a zero amount returns an error mentioning "greater than 0".
+- `TestSpraayBatchEthVariable` (1): mismatched list lengths.
+- `TestSpraayBatchToken` and `TestSpraayBatchTokenVariable` (1 each): missing private key.
+- `TestConstants` (3): address format, max recipients, fee basis points.
+- Helpers: `_make_mock_w3` sets `eth.chain_id` to the Base id; `_make_mock_web3_module` fakes `Web3.is_address` and checksum conversion.
+
+## Relationships
+
+Imports `spraay_tools`, its private helpers and `constants`. The four sample addresses at the top are public test values.
+
+## Extension points and gotchas
+
+- `__init__.py` in this folder is a 60-line copy of the source package's docstring and exports. Other test packages here use an empty marker. It duplicates `src/.../tools/spraay/__init__.py`.
+- No test covers a successful send, the allowance and approval branch, the gas buffer, the chain-id check, or the variable-token path beyond its key check.
+
+## Tests
+
+This page is the test description. Run with `pytest tests/unittests/tools/spraay`.
 <!-- wiki:narrative:end -->

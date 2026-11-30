@@ -52,5 +52,28 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+Tests for `RedisSessionService` against a mocked Redis client, for both single-node and cluster setups.
+
+## How it works
+
+- Fixtures in class `TestRedisSessionService` (`test_redis_session_service.py:28-60`): `redis_service` patches `redis.asyncio.Redis` with an `AsyncMock`. `redis_cluster_service` and `redis_cluster_uri_service` patch `RedisCluster.from_url`. Each replaces `service.cache` with the mock.
+- `_setup_redis_mocks` (line 63) fakes `smembers`, the pipeline context manager and `execute` results so `_load_sessions` sees prepared data.
+- Single-node tests (8): empty get returns `None`; create then get; create and list; state across app, user and session scopes, where the `temp:` key must be filtered out (line 258); an event with image bytes round trips; `GetSessionConfig` limits; delete; decode handling.
+- Cluster tests (7): health check pass and fail, create and get, URI construction, error handling, connection validation, and cleanup of ids whose data is gone.
+
+## Relationships
+
+Imports `RedisSessionService`, ADK `Event`, `EventActions`, `GetSessionConfig` and `google.genai.types`. Uses `orjson` to build stored values.
+
+## Extension points and gotchas
+
+- The helper also mocks `mget` (line 80) as "backward compatibility". The service no longer calls `mget`, so that mock is dead.
+- Everything is a mock, so no test checks real Redis behaviour such as TTL expiry or cross-slot errors.
+- No test covers the duplicate-session-id case across users.
+
+## Tests
+
+This page is the test description. Run with `pytest tests/unittests/sessions`.
 <!-- wiki:narrative:end -->
