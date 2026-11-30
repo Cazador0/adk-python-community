@@ -1,0 +1,3 @@
+{
+  "install": "mkdir -p \"$HOME/.local/bin\"; sed -i '/case \\$- in/,/esac/d' \"$HOME/.bashrc\" 2>/dev/null || true; grep -qxF 'export PATH=\"$HOME/.local/bin:$PATH\"' \"$HOME/.bashrc\" || echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> \"$HOME/.bashrc\"; export PATH=\"$HOME/.local/bin:$PATH\"; command -v uv >/dev/null || (curl -LsSf https://astral.sh/uv/install.sh | sh); [ -x .venv/bin/python ] || uv venv --python 3.12 .venv; if [ -d ../adk-python ] && [ -f ../adk-python/pyproject.toml ]; then uv pip install -q --python .venv/bin/python -e '../adk-python[db]' -e '.[test,hitl,s3,spraay]' pytest-mock; else uv pip install -q --python .venv/bin/python 'sqlalchemy[asyncio]>=2.0.0' -e '.[test,hitl,s3,spraay]' pytest-mock; fi"
+}
